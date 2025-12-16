@@ -1,6 +1,10 @@
 import os
+import warnings
 
 from flask import Flask, render_template, request, redirect, url_for, session, flash
+
+# Suppress harmless resource tracker warnings from multiprocessing libraries
+warnings.filterwarnings('ignore', message='.*resource_tracker.*')
 
 from controllers.vendor_controller import vendor_bp
 from controllers.mapping_controller import mapping_bp
