@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In - TMHNA Enterprise Data</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+
+<body>
+    <div class="login-page-wrapper">
+        <div class="login-card-modern">
+            <div class="login-header-modern">
+                <div class="login-brand-logo">
+                    <!-- Unified Brand Logo for Login -->
+                    <svg height="40" viewBox="0 0 320 60" xmlns="http://www.w3.org/2000/svg"
+                        style="display: block; margin: 0 auto;">
+                        <text x="50%" y="24" text-anchor="middle" font-family="Inter, sans-serif" font-size="22"
+                            font-weight="700" fill="#EB0A1E" letter-spacing="-0.5px">TOYOTA</text>
+                        <text x="50%" y="46" text-anchor="middle" font-family="Inter, sans-serif" font-size="11"
+                            font-weight="600" fill="#64748B" letter-spacing="1.5px">MATERIAL HANDLING N.A.</text>
+                    </svg>
+                </div>
+                <h1 class="login-title">Unified Data Platform</h1>
+                <p class="login-subtitle">Sign in to your account</p>
+            </div>
+
+            <div id="error-message" class="error-message"></div>
+
+            <form class="login-form" method="POST" action="{{ url_for('login') }}">
+                <div class="input-group-modern">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" class="input-modern" placeholder="e.g., maya"
+                        required autofocus>
+                </div>
+
+                <div class="input-group-modern">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" class="input-modern" placeholder="••••"
+                        required>
+                </div>
+
+                <button type="submit" class="btn-login-modern">Authenticate</button>
+
+                <div style="margin-top: 1.5rem; text-align: center; font-size: 0.875rem; color: var(--slate-500);">
+                    Authorized personnel only. <br>
+                    <span style="font-size: 0.75rem;">(Demo: maya / demo)</span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Show error message if present
+        const urlParams = new URLSearchParams(window.location.search);
+        const error = urlParams.get('error');
+        if (error) {
+            const errorEl = document.getElementById('error-message');
+            errorEl.textContent = decodeURIComponent(error);
+            errorEl.classList.add('show');
+            errorEl.style.display = 'block';
+            errorEl.style.color = '#b91c1c';
+            errorEl.style.background = '#fee2e2';
+            errorEl.style.padding = '0.75rem';
+            errorEl.style.borderRadius = 'var(--radius-sm)';
+            errorEl.style.marginBottom = '1.5rem';
+            errorEl.style.textAlign = 'center';
+        }
+    </script>
+</body>
+
+</html>
