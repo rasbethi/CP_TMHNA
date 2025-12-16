@@ -7,7 +7,10 @@ __pycache__/
 env/
 venv/
 ENV/
-.venv
+.venv/
+
+# Virtual environment (already committed, but ignore future changes)
+.venv/
 
 # Flask
 instance/
