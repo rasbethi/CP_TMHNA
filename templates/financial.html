@@ -21,10 +21,19 @@
                 </p>
             </div>
 
-            <!-- Context Action / Status -->
-            <div>
+            <div class="page-actions">
+                {% if session.get('role') == 'maya' %}
+                <button id="download-unified-csv" class="btn btn-primary" onclick="downloadUnifiedCSV()">
+                    <i class="ph ph-download-simple" style="margin-right: 0.5rem;"></i> Download CSV
+                </button>
+                {% else %}
+                <button id="download-raw-csv" class="btn btn-primary" onclick="downloadRawDataCSV()">
+                    <i class="ph ph-download-simple" style="margin-right: 0.5rem;"></i> Download CSV
+                </button>
+                {% endif %}
                 <div
-                    class="role-badge {% if session.get('role') == 'maya' %}enterprise{% elif session.get('role') == 'liam' %}raymond{% else %}tmh{% endif %}">
+                    class="role-badge {% if session.get('role') == 'maya' %}enterprise{% elif session.get('role') == 'liam' %}raymond{% else %}tmh{% endif %}"
+                    style="margin-left: 1rem;">
                     {% if session.get('role') == 'maya' %}Enterprise View{% else %}Brand Controller View{% endif %}
                 </div>
             </div>

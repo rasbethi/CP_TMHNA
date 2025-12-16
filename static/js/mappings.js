@@ -453,20 +453,6 @@ const renderVendorRules = (rules) => {
                 </div>
             </div>
         </div>
-        
-        <div>
-        <h4 style="margin-bottom: 1rem; font-size: 1rem; font-weight: 600; color: var(--slate-900);">Manual Overrides</h4>
-        <div id="vendor-overrides" style="background: var(--slate-50); padding: 1.5rem; border-radius: var(--radius-md); border: 1px solid var(--slate-200); max-height: 300px; overflow-y: auto;">
-            ${Object.entries(rules.manual_overrides || {}).map(([key, override]) => `
-            <div style="margin-bottom: 0.75rem; padding: 1rem; background: white; border-radius: var(--radius-sm); border: 1px solid var(--slate-200); box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
-                <div style="font-weight: 600; color: var(--slate-900); margin-bottom: 0.25rem;">${override.unified_name}</div>
-                <div style="font-size: 0.75rem; color: var(--slate-500);">TMH: ${override.tmh_name} <span style="margin: 0 0.5rem; color: var(--slate-300);">|</span> Raymond: ${override.raymond_name}</div>
-            </div>
-            `).join('')}
-            ${Object.keys(rules.manual_overrides || {}).length === 0 ? '<p class="text-muted" style="font-style: italic;">No overrides configured.</p>' : ''}
-            <p class="text-muted" style="margin-top: 1rem; font-size: 0.875rem;">Manual overrides can be added via the vendor harmonization process.</p>
-        </div>
-        </div>
     </div>
   `;
 

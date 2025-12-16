@@ -943,3 +943,10 @@ ul {
 ::-webkit-scrollbar-thumb:hover {
     background: var(--slate-400);
 }
+
+/* Page Actions */
+.page-actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}

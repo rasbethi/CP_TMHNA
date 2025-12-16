@@ -1,4 +1,8 @@
 // Financial Integration JavaScript
+// Store data for CSV export
+let unifiedViewData = [];
+let rawDataForExport = [];
+
 document.addEventListener('DOMContentLoaded', () => {
     const role = localStorage.getItem('tmhna_role') || 'maya';
     
@@ -134,20 +138,25 @@ async function loadRawData() {
         
         if (data.error) {
             tbody.innerHTML = '<tr><td colspan="4" class="text-muted" style="padding: 1rem; text-align: center;">Unauthorized</td></tr>';
+            rawDataForExport = [];
             return;
         }
         
         if (data.data.length === 0) {
             tbody.innerHTML = '<tr><td colspan="4" class="text-muted" style="padding: 1rem; text-align: center;">No raw data available</td></tr>';
+            rawDataForExport = [];
             return;
         }
         
+        // Store data for CSV export
+        rawDataForExport = data.data || [];
+        
         // Identify newly added rows - brand-specific (most recent batch only)
-        // TMH newest: Legal (09-960), Training (09-965), Telecommunications (09-980), Insurance (09-985), R&D (09-990)
-        // Raymond newest: Software License (09-970), Freight (09-975), Property Tax (09-980), Depreciation (09-985), Bad Debt (09-990)
+        // TMH newest: Legal (09-960), Training (09-965), Telecommunications (09-980), Insurance (09-985), R&D (09-990), Unmapped (09-995), Office Supplies (09-915), Depreciation (09-920)
+        // Raymond newest: Software License (09-970), Freight (09-975), Property Tax (09-980), Depreciation (09-985), Bad Debt (09-990), Unmapped (09-995), Maintenance (09-945), Rent (09-950)
         const newestRowAccountNumbers = brand === 'raymond' 
-            ? new Set(['09-970', '09-975', '09-980', '09-985', '09-990']) // Raymond's 5 newest
-            : new Set(['09-960', '09-965', '09-980', '09-985', '09-990']); // TMH's 5 newest
+            ? new Set(['09-970', '09-975', '09-980', '09-985', '09-990', '09-995', '09-945', '09-950']) // Raymond's newest (including 3 new test rows)
+            : new Set(['09-960', '09-965', '09-980', '09-985', '09-990', '09-995', '09-915', '09-920']); // TMH's newest (including 3 new test rows)
         
         tbody.innerHTML = data.data.map((row, index) => {
             // Only mark as new if it's a new row AND hasn't been submitted yet
@@ -166,6 +175,7 @@ async function loadRawData() {
     } catch (err) {
         console.error('Error loading raw data:', err);
         tbody.innerHTML = '<tr><td colspan="4" class="text-muted" style="padding: 1rem; text-align: center;">Error loading raw data</td></tr>';
+        rawDataForExport = [];
     }
 }
 
@@ -276,8 +286,8 @@ async function loadPreview() {
         
         // Identify newly added rows for preview view
         const newestRowAccountNumbers = brand === 'raymond' 
-            ? new Set(['09-970', '09-975', '09-980', '09-985', '09-990']) // Raymond's 5 newest
-            : new Set(['09-960', '09-965', '09-980', '09-985', '09-990']); // TMH's 5 newest
+            ? new Set(['09-970', '09-975', '09-980', '09-985', '09-990', '09-995', '09-945', '09-950']) // Raymond's newest (including 3 new test rows)
+            : new Set(['09-960', '09-965', '09-980', '09-985', '09-990', '09-995', '09-915', '09-920']); // TMH's newest (including 3 new test rows)
         
         // Filter out already submitted accounts and show only new/unsubmitted rows
         let recordsToShow = data.records.filter(row => {
@@ -507,8 +517,12 @@ async function loadCorporateUnified() {
         
         if (data.error) {
             container.innerHTML = '<p class="text-muted">Unauthorized</p>';
+            unifiedViewData = [];
             return;
         }
+        
+        // Store data for CSV export
+        unifiedViewData = data.data || [];
         
         // Show empty state if no approved data exists
         if (data.data.length === 0) {
@@ -541,6 +555,7 @@ async function loadCorporateUnified() {
     } catch (err) {
         console.error('Error loading corporate unified view:', err);
         container.innerHTML = '<p class="text-muted">Error loading corporate unified view</p>';
+        unifiedViewData = [];
     }
 }
 
@@ -652,9 +667,16 @@ async function loadSubmissions() {
             return;
         }
         
+        // Sort by timestamp descending (newest first)
+        const sortedSubmissions = [...data.data].sort((a, b) => {
+            const timeA = new Date(a.timestamp || 0).getTime();
+            const timeB = new Date(b.timestamp || 0).getTime();
+            return timeB - timeA; // Descending order
+        });
+        
         container.innerHTML = `
             <div style="display: flex; flex-direction: column; gap: 1rem;">
-                ${data.data.map(sub => `
+                ${sortedSubmissions.map(sub => `
                     <div style="padding: 1.5rem; background: var(--bg-light); border-radius: var(--radius-sm); border: 1px solid var(--slate-200);">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
                             <div>
@@ -886,3 +908,99 @@ function requestCorporateMappingsNonBlocking() {
     }
 }
 window.requestCorporateMappingsNonBlocking = requestCorporateMappingsNonBlocking;
+
+// CSV Download Functions
+function escapeCSV(value) {
+    if (value === null || value === undefined) return '';
+    const str = String(value);
+    // If contains comma, quote, or newline, wrap in quotes and escape quotes
+    if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+        return '"' + str.replace(/"/g, '""') + '"';
+    }
+    return str;
+}
+
+function convertToCSV(data, headers, fieldMapping) {
+    if (!data || data.length === 0) {
+        return headers.join(',') + '\n';
+    }
+    
+    const rows = [headers.map(escapeCSV).join(',')];
+    data.forEach(row => {
+        const values = headers.map(header => {
+            const fieldName = fieldMapping[header];
+            if (!fieldName) return '';
+            
+            // Handle nested properties (e.g., contributing_brands array)
+            if (fieldName === 'contributing_brands' && Array.isArray(row.contributing_brands)) {
+                return row.contributing_brands.join('; ');
+            }
+            
+            return row[fieldName] || '';
+        });
+        rows.push(values.map(escapeCSV).join(','));
+    });
+    
+    return rows.join('\n');
+}
+
+function downloadCSV(csvContent, filename) {
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    
+    link.setAttribute('href', url);
+    link.setAttribute('download', filename);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+}
+
+function downloadUnifiedCSV() {
+    if (!unifiedViewData || unifiedViewData.length === 0) {
+        alert('No data available to download.');
+        return;
+    }
+    
+    const headers = ['Unified Account', 'Unified Cost Center', 'Total Amount', 'Contributing Brands'];
+    const fieldMapping = {
+        'Unified Account': 'unified_account',
+        'Unified Cost Center': 'unified_cost_center',
+        'Total Amount': 'amount',
+        'Contributing Brands': 'contributing_brands'
+    };
+    const csvContent = convertToCSV(unifiedViewData, headers, fieldMapping);
+    const timestamp = new Date().toISOString().split('T')[0];
+    const filename = `corporate_unified_view_${timestamp}.csv`;
+    
+    downloadCSV(csvContent, filename);
+}
+
+function downloadRawDataCSV() {
+    if (!rawDataForExport || rawDataForExport.length === 0) {
+        alert('No data available to download.');
+        return;
+    }
+    
+    const role = localStorage.getItem('tmhna_role') || 'maya';
+    const brand = role === 'liam' ? 'raymond' : 'tmh';
+    
+    const headers = ['Account Number', 'Account Name', 'Cost Center', 'Amount'];
+    const fieldMapping = {
+        'Account Number': 'source_account_number',
+        'Account Name': 'source_account_name',
+        'Cost Center': 'source_cost_center',
+        'Amount': 'amount'
+    };
+    const csvContent = convertToCSV(rawDataForExport, headers, fieldMapping);
+    const timestamp = new Date().toISOString().split('T')[0];
+    const filename = `${brand}_raw_data_${timestamp}.csv`;
+    
+    downloadCSV(csvContent, filename);
+}
+
+// Make functions globally accessible
+window.downloadUnifiedCSV = downloadUnifiedCSV;
+window.downloadRawDataCSV = downloadRawDataCSV;
