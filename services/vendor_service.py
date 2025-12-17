@@ -279,3 +279,33 @@ def harmonized_vendors_csv() -> str:
     buffer.seek(0)
     return buffer.read()
 
+
+def raw_vendors_csv(brand: str = None) -> str:
+    """Export raw vendor data as CSV. If brand is specified, export only that brand."""
+    raw_data = load_raw_vendor_data()
+    
+    # Determine which vendors to export
+    if brand and brand.lower() == "tmh":
+        vendors = [(v.copy(), "TMH") for v in raw_data.get("tmh", [])]
+    elif brand and brand.lower() == "raymond":
+        vendors = [(v.copy(), "Raymond") for v in raw_data.get("raymond", [])]
+    else:
+        # Default: combine all vendors
+        vendors = []
+        for vendor in raw_data.get("tmh", []):
+            vendors.append((vendor.copy(), "TMH"))
+        for vendor in raw_data.get("raymond", []):
+            vendors.append((vendor.copy(), "Raymond"))
+    
+    # Add source brand column
+    all_vendors = []
+    for vendor, source_brand in vendors:
+        vendor["Source_Brand"] = source_brand
+        all_vendors.append(vendor)
+    
+    df = pd.DataFrame(all_vendors)
+    buffer = StringIO()
+    df.to_csv(buffer, index=False)
+    buffer.seek(0)
+    return buffer.read()
+

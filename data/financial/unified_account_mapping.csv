@@ -26,3 +26,6 @@ Freight Expense,Freight & Logistics Expense,U700
 Property Tax Expense,Property & Real Estate Tax Expense,U705
 Telecommunications Expense,Telecommunications & Network Expense,U105
 Research & Development Expense,Research & Development Expense,U999
+Unmapped Expense Type A,Other Operating Expenses,U995
+Unmapped Expense Type B,Other Operating Expenses,U996
+Warranty Expense,Warranty & Service Costs,U480

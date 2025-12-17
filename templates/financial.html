@@ -22,11 +22,7 @@
             </div>
 
             <div class="page-actions">
-                {% if session.get('role') == 'maya' %}
-                <button id="download-unified-csv" class="btn btn-primary" onclick="downloadUnifiedCSV()">
-                    <i class="ph ph-download-simple" style="margin-right: 0.5rem;"></i> Download CSV
-                </button>
-                {% else %}
+                {% if session.get('role') != 'maya' %}
                 <button id="download-raw-csv" class="btn btn-primary" onclick="downloadRawDataCSV()">
                     <i class="ph ph-download-simple" style="margin-right: 0.5rem;"></i> Download CSV
                 </button>
@@ -119,6 +115,15 @@
                     </select>
                 </div>
             </div>
+            <!-- Download Buttons for Brand-Approved Data -->
+            <div style="padding: 1rem 2rem 1.5rem 2rem; display: flex; gap: 1rem; align-items: center; justify-content: flex-end; border-bottom: 1px solid var(--slate-200);">
+                <button id="download-tmh-approved-csv" class="btn btn-primary" onclick="downloadBrandApprovedCSV('tmh')">
+                    <i class="ph ph-download-simple" style="margin-right: 0.5rem;"></i> Download CSV
+                </button>
+                <button id="download-raymond-approved-csv" class="btn btn-primary" onclick="downloadBrandApprovedCSV('raymond')">
+                    <i class="ph ph-download-simple" style="margin-right: 0.5rem;"></i> Download CSV
+                </button>
+            </div>
             <div style="padding: 0;">
                 <div id="brand-approved-content" style="padding: 2rem;">
                     <div class="loading-spinner">Loading brand data...</div>
@@ -136,6 +141,22 @@
                     <p class="text-muted" style="font-size: 0.875rem;">Aggregated Single Source of Truth [Summed
                         Amounts]</p>
                 </div>
+            </div>
+            <!-- Download Button for Unified Data -->
+            <div style="padding: 1rem 2rem 1.5rem 2rem; display: flex; justify-content: flex-end; border-bottom: 1px solid var(--slate-200);">
+                <button id="download-unified-csv" class="btn btn-primary" onclick="downloadUnifiedCSV()">
+                    <i class="ph ph-download-simple" style="margin-right: 0.5rem;"></i> Download CSV
+                </button>
+            </div>
+            <!-- Search Bar for Unified Data -->
+            <div style="padding: 1rem 2rem 0 2rem; display: flex; align-items: center; gap: 1rem;">
+                <i class="ph ph-magnifying-glass" style="font-size: 1.25rem; color: var(--slate-400);"></i>
+                <input type="text" id="unified-data-search" class="input-modern"
+                    placeholder="Search by unified account, cost center, amount, or brands..."
+                    style="border: none; box-shadow: none; padding: 0.5rem 0; width: 100%; font-size: 0.875rem;">
+                <button id="clear-unified-search" class="btn btn-ghost hidden" style="padding: 0.25rem 0.5rem;">
+                    <i class="ph ph-x"></i>
+                </button>
             </div>
             <div id="corporate-unified-content" style="padding: 2rem;">
                 <div class="loading-spinner">Aggregating enterprise logic...</div>
@@ -198,6 +219,16 @@
                     <p class="text-muted" style="font-size: 0.875rem;">Raw ledger export from {{
                         session.get('role')|upper }} ERP.</p>
                 </div>
+            </div>
+            <!-- Search Bar for Raw Data -->
+            <div style="padding: 1rem 2rem 0 2rem; display: flex; align-items: center; gap: 1rem;">
+                <i class="ph ph-magnifying-glass" style="font-size: 1.25rem; color: var(--slate-400);"></i>
+                <input type="text" id="raw-data-search" class="input-modern"
+                    placeholder="Search by account number, name, cost center, or amount..."
+                    style="border: none; box-shadow: none; padding: 0.5rem 0; width: 100%; font-size: 0.875rem;">
+                <button id="clear-raw-search" class="btn btn-ghost hidden" style="padding: 0.25rem 0.5rem;">
+                    <i class="ph ph-x"></i>
+                </button>
             </div>
             <div>
                 <table class="data-table-modern" id="raw-data-table">

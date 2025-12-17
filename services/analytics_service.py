@@ -14,6 +14,7 @@ from services.financial_service import (
     load_submissions,
     FINANCIAL_DATA_PATH
 )
+from services.vendor_service import harmonize_vendors
 
 
 def compute_data_quality_analytics(brand: Optional[str] = None) -> Dict:
@@ -199,5 +200,93 @@ def compute_mapping_impact_analytics() -> Dict:
             "total_cost_center_mappings": 0,
             "current_variances": 0,
             "total_source_accounts": 0
+        }
+
+
+def compute_vendor_harmonization_analytics() -> Dict:
+    """
+    Compute vendor harmonization analytics.
+    
+    Returns:
+        - harmonized_count: Number of vendors that matched across brands
+        - unmatched_count: Number of vendors that are standalone
+        - vendor_confidence_scores: List of top vendors with confidence scores
+    """
+    try:
+        harmonized_data = harmonize_vendors()
+        
+        harmonized_count = 0
+        unmatched_count = 0
+        vendor_confidence_scores = []
+        
+        for vendor in harmonized_data:
+            source_brands = vendor.get("source_brands", "")
+            # Check if vendor has multiple source brands (harmonized) or single (unmatched)
+            brand_count = len([b for b in ["TMH", "Raymond"] if b in source_brands])
+            
+            if brand_count > 1:
+                harmonized_count += 1
+            else:
+                unmatched_count += 1
+            
+            # Calculate confidence score based on data completeness
+            name_present = bool(vendor.get("unified_name", "").strip())
+            address_present = bool(vendor.get("unified_address", "").strip())
+            phone_present = bool(vendor.get("unified_phone", "").strip())
+            match_confidence = vendor.get("confidence", 100)
+            
+            # Confidence calculation:
+            # - Name: 30 points (always present in harmonized vendors)
+            # - Address: 30 points
+            # - Phone: 20 points
+            # - Match quality/Harmonization: 20 points
+            #   - Harmonized vendors (multiple brands) get full points (harmonization indicates quality)
+            #   - Single-brand vendors get points based on match confidence if they tried to match
+            confidence_score = 0
+            if name_present:
+                confidence_score += 30
+            if address_present:
+                confidence_score += 30
+            if phone_present:
+                confidence_score += 20
+            
+            # Match quality points: harmonized vendors get full points, others based on match confidence
+            if brand_count > 1:
+                # Harmonized vendor - gets full points for successful cross-brand matching
+                confidence_score += 20
+            else:
+                # Single-brand vendor - score based on match confidence
+                # Higher match confidence means it was considered for matching but didn't match
+                if match_confidence >= 85:
+                    confidence_score += 18
+                elif match_confidence >= 70:
+                    confidence_score += 15
+                elif match_confidence >= 50:
+                    confidence_score += 10
+                else:
+                    # Very low match confidence or no match attempt
+                    confidence_score += 5
+            
+            vendor_confidence_scores.append({
+                "vendor_name": vendor.get("unified_name", ""),
+                "confidence_score": confidence_score,
+                "is_harmonized": brand_count > 1
+            })
+        
+        # Sort by confidence score descending and get top 10
+        vendor_confidence_scores.sort(key=lambda x: x["confidence_score"], reverse=True)
+        top_vendors = vendor_confidence_scores[:10]
+        
+        return {
+            "harmonized_count": harmonized_count,
+            "unmatched_count": unmatched_count,
+            "vendor_confidence_scores": top_vendors
+        }
+    except Exception as e:
+        print(f"[ANALYTICS] Error computing vendor harmonization analytics: {e}")
+        return {
+            "harmonized_count": 0,
+            "unmatched_count": 0,
+            "vendor_confidence_scores": []
         }
 

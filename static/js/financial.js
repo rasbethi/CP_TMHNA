@@ -2,6 +2,13 @@
 // Store data for CSV export
 let unifiedViewData = [];
 let rawDataForExport = [];
+// Store brand-approved data for CSV export
+let brandApprovedData = { tmh: [], raymond: [] };
+// Store original data for search filtering
+let allRawData = [];
+let allUnifiedData = [];
+// Store submitted account numbers for padding logic (used in search)
+let submittedAccountNumbersForSearch = new Set();
 
 document.addEventListener('DOMContentLoaded', () => {
     const role = localStorage.getItem('tmhna_role') || 'maya';
@@ -22,8 +29,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (brandToggle) {
             brandToggle.addEventListener('change', () => {
                 loadBrandApproved();
+                updateBrandDownloadButtons();
             });
+            // Initial update of buttons
+            updateBrandDownloadButtons();
         }
+        
+        // Load both brands' approved data for CSV export
+        loadBrandApprovedDataForExport();
     } else {
         loadRawData();
         loadPreview();
@@ -87,6 +100,155 @@ function initTabs() {
     if (submitBtn) {
         submitBtn.addEventListener('click', handleSubmit);
     }
+    
+    // Search functionality for raw data
+    const rawSearchInput = document.getElementById('raw-data-search');
+    const clearRawSearch = document.getElementById('clear-raw-search');
+    if (rawSearchInput) {
+        rawSearchInput.addEventListener('input', (e) => {
+            handleRawDataSearch(e.target.value);
+            if (clearRawSearch) {
+                if (e.target.value) {
+                    clearRawSearch.classList.remove('hidden');
+                } else {
+                    clearRawSearch.classList.add('hidden');
+                }
+            }
+        });
+    }
+    if (clearRawSearch) {
+        clearRawSearch.addEventListener('click', () => {
+            if (rawSearchInput) {
+                rawSearchInput.value = '';
+                handleRawDataSearch('');
+                clearRawSearch.classList.add('hidden');
+            }
+        });
+    }
+    
+    // Search functionality for unified data
+    const unifiedSearchInput = document.getElementById('unified-data-search');
+    const clearUnifiedSearch = document.getElementById('clear-unified-search');
+    if (unifiedSearchInput) {
+        unifiedSearchInput.addEventListener('input', (e) => {
+            handleUnifiedDataSearch(e.target.value);
+            if (clearUnifiedSearch) {
+                if (e.target.value) {
+                    clearUnifiedSearch.classList.remove('hidden');
+                } else {
+                    clearUnifiedSearch.classList.add('hidden');
+                }
+            }
+        });
+    }
+    if (clearUnifiedSearch) {
+        clearUnifiedSearch.addEventListener('click', () => {
+            if (unifiedSearchInput) {
+                unifiedSearchInput.value = '';
+                handleUnifiedDataSearch('');
+                clearUnifiedSearch.classList.add('hidden');
+            }
+        });
+    }
+}
+
+// Search handlers
+function handleRawDataSearch(searchTerm) {
+    if (!allRawData || allRawData.length === 0) return;
+    
+    const term = searchTerm.toLowerCase().trim();
+    const role = localStorage.getItem('tmhna_role') || 'maya';
+    const brand = role === 'liam' ? 'raymond' : 'tmh';
+    const tbody = document.getElementById('raw-data-body');
+    if (!tbody) return;
+    
+    // Filter data based on search term
+    let filteredData = allRawData;
+    if (term) {
+        filteredData = allRawData.filter(row => {
+            const accountNum = String(row.source_account_number || '').toLowerCase();
+            const accountName = String(row.source_account_name || '').toLowerCase();
+            const costCenter = String(row.source_cost_center || '').toLowerCase();
+            const amount = String(row.amount || '').toLowerCase();
+            return accountNum.includes(term) || accountName.includes(term) || costCenter.includes(term) || amount.includes(term);
+        });
+    }
+    
+    const newestRowAccountNumbers = brand === 'raymond' 
+        ? new Set(['09-970', '09-975', '09-980', '09-985', '09-990', '09-995', '09-945', '09-950'])
+        : new Set(['09-960', '09-965', '09-980', '09-985', '09-990', '09-995', '09-915', '09-920', '09-925', '09-991', '09-992']);
+    
+    if (filteredData.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-muted" style="padding: 1rem; text-align: center;">No results found</td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = filteredData.map((row, index) => {
+        const sourceAccount = row.source_account_number || '';
+        const isNewRow = newestRowAccountNumbers.has(sourceAccount) && !submittedAccountNumbersForSearch.has(sourceAccount);
+        const rowClass = isNewRow ? 'class="new-data-row"' : '';
+        return `
+        <tr ${rowClass}>
+            <td>${escapeHtml(row.source_account_number || '')}</td>
+            <td>${escapeHtml(row.source_account_name || '')}</td>
+            <td>${escapeHtml(row.source_cost_center || '')}</td>
+            <td>${escapeHtml(row.amount || '')}</td>
+        </tr>
+    `;
+    }).join('');
+}
+
+function handleUnifiedDataSearch(searchTerm) {
+    if (!allUnifiedData || allUnifiedData.length === 0) return;
+    
+    const term = searchTerm.toLowerCase().trim();
+    const container = document.getElementById('corporate-unified-content');
+    if (!container) return;
+    
+    let filteredData = allUnifiedData;
+    if (term) {
+        filteredData = allUnifiedData.filter(row => {
+            const unifiedAccount = String(row.unified_account || '').toLowerCase();
+            const unifiedAccountName = String(row.unified_account_name || '').toLowerCase();
+            const unifiedCostCenter = String(row.unified_cost_center || '').toLowerCase();
+            const unifiedCostCenterName = String(row.unified_cost_center_name || '').toLowerCase();
+            const amount = String(row.amount || '').toLowerCase();
+            const brands = (row.contributing_brands || []).join(' ').toLowerCase();
+            return unifiedAccount.includes(term) || unifiedAccountName.includes(term) || 
+                   unifiedCostCenter.includes(term) || unifiedCostCenterName.includes(term) ||
+                   amount.includes(term) || brands.includes(term);
+        });
+    }
+    
+    if (filteredData.length === 0) {
+        container.innerHTML = '<div class="text-muted" style="padding: 2rem; text-align: center;">No results found</div>';
+        return;
+    }
+    
+    // Re-render the table with filtered data (same structure as loadCorporateUnified)
+    const tableHtml = `
+        <table class="data-table-modern">
+            <thead>
+                <tr>
+                    <th>Unified Account</th>
+                    <th>Unified Cost Center</th>
+                    <th>Total Amount</th>
+                    <th>Contributing Brands</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${filteredData.map(row => `
+                    <tr>
+                        <td>${escapeHtml(row.unified_account || '')}</td>
+                        <td>${escapeHtml(row.unified_cost_center || '')}</td>
+                        <td>${escapeHtml(row.amount || '')}</td>
+                        <td>${escapeHtml((row.contributing_brands || []).join(', ') || 'N/A')}</td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>
+    `;
+    container.innerHTML = tableHtml;
 }
 
 // Brand Controller Functions
@@ -108,7 +270,8 @@ async function loadRawData() {
             s.status === 'SUBMITTED' || s.status === 'APPROVED'
         );
         
-        // Get all submitted source accounts to exclude them from new row styling
+        // Get all APPROVED or SUBMITTED source accounts to exclude them from new row styling
+        // REJECTED submissions should allow rows to show padding again (can be resubmitted)
         let submittedAccountNumbers = new Set();
         if (hasSubmittedOrApproved) {
             const submittedSubmissionIds = brandSubmissions
@@ -148,19 +311,22 @@ async function loadRawData() {
             return;
         }
         
-        // Store data for CSV export
+        // Store data for CSV export and search
         rawDataForExport = data.data || [];
+        allRawData = data.data || [];
+        // Store submitted account numbers for search filtering
+        submittedAccountNumbersForSearch = submittedAccountNumbers;
         
         // Identify newly added rows - brand-specific (most recent batch only)
-        // TMH newest: Legal (09-960), Training (09-965), Telecommunications (09-980), Insurance (09-985), R&D (09-990), Unmapped (09-995), Office Supplies (09-915), Depreciation (09-920)
+        // TMH newest: Legal (09-960), Training (09-965), Telecommunications (09-980), Insurance (09-985), R&D (09-990), Unmapped (09-995), Office Supplies (09-915), Depreciation (09-920), Professional Services (09-925), Warranty (09-991), Bank Fees (09-992)
         // Raymond newest: Software License (09-970), Freight (09-975), Property Tax (09-980), Depreciation (09-985), Bad Debt (09-990), Unmapped (09-995), Maintenance (09-945), Rent (09-950)
         const newestRowAccountNumbers = brand === 'raymond' 
             ? new Set(['09-970', '09-975', '09-980', '09-985', '09-990', '09-995', '09-945', '09-950']) // Raymond's newest (including 3 new test rows)
-            : new Set(['09-960', '09-965', '09-980', '09-985', '09-990', '09-995', '09-915', '09-920']); // TMH's newest (including 3 new test rows)
+            : new Set(['09-960', '09-965', '09-980', '09-985', '09-990', '09-995', '09-915', '09-920', '09-925', '09-991', '09-992']); // TMH's newest (including 6 new test rows)
         
         tbody.innerHTML = data.data.map((row, index) => {
-            // Only mark as new if it's a new row AND hasn't been submitted yet
             const sourceAccount = row.source_account_number || '';
+            // Only show padding for new rows that haven't been submitted yet
             const isNewRow = newestRowAccountNumbers.has(sourceAccount) && !submittedAccountNumbers.has(sourceAccount);
             const rowClass = isNewRow ? 'class="new-data-row"' : '';
             return `
@@ -250,15 +416,19 @@ async function loadPreview() {
         
         const hasSubmitted = brandSubmissions.some(s => s.status === 'SUBMITTED' || s.status === 'APPROVED');
         
-        // Get all submitted source accounts to exclude them from preview
+        // Get all APPROVED source accounts to exclude them from preview
+        // REJECTED submissions should allow rows to reappear (can be resubmitted)
+        // SUBMITTED (pending) rows are also filtered out to prevent duplicate submissions
         let submittedAccountNumbers = new Set();
-        if (hasSubmitted) {
-            const submittedSubmissionIds = brandSubmissions
-                .filter(s => s.status === 'SUBMITTED' || s.status === 'APPROVED')
-                .map(s => s.submission_id);
+        const approvedOrSubmittedIds = brandSubmissions
+            .filter(s => s.status === 'APPROVED' || s.status === 'SUBMITTED')
+            .map(s => s.submission_id);
+        
+        if (approvedOrSubmittedIds.length > 0) {
+            const submissionIdsToCheck = approvedOrSubmittedIds;
             
             // Fetch submission rows to get submitted account numbers
-            for (const submissionId of submittedSubmissionIds) {
+            for (const submissionId of submissionIdsToCheck) {
                 try {
                     const rowsResponse = await fetch(`/api/financial/submission/${submissionId}/rows`);
                     const rowsData = await rowsResponse.json();
@@ -284,45 +454,35 @@ async function loadPreview() {
             return;
         }
         
-        // Identify newly added rows for preview view
+        // Identify newly added rows for preview view (for padding styling)
         const newestRowAccountNumbers = brand === 'raymond' 
             ? new Set(['09-970', '09-975', '09-980', '09-985', '09-990', '09-995', '09-945', '09-950']) // Raymond's newest (including 3 new test rows)
-            : new Set(['09-960', '09-965', '09-980', '09-985', '09-990', '09-995', '09-915', '09-920']); // TMH's newest (including 3 new test rows)
+            : new Set(['09-960', '09-965', '09-980', '09-985', '09-990', '09-995', '09-915', '09-920', '09-925', '09-991', '09-992']); // TMH's newest (including 6 new test rows)
         
-        // Filter out already submitted accounts and show only new/unsubmitted rows
+        // Filter out already submitted accounts
         let recordsToShow = data.records.filter(row => {
             const sourceAccount = row.source_account || '';
-            // Exclude already submitted accounts
+            // Exclude already submitted accounts (this includes just-added test rows after they're submitted)
             if (submittedAccountNumbers.has(sourceAccount)) {
                 return false;
             }
-            // If there's a submission, only show new rows. Otherwise show all rows.
-            if (hasSubmitted) {
-                return newestRowAccountNumbers.has(sourceAccount);
-            }
-            // For Ethan (TMH), show only newly added rows (latest batch for TMH only)
-            if (role === 'ethan') {
-                return newestRowAccountNumbers.has(sourceAccount);
-            }
-            // For others without submission, show all rows
+            // Show all unsubmitted rows (preview API already filters to only include fully mapped rows)
             return true;
         });
         
         // Show variance status and submission eligibility
-        if (data.blocking_variance_count > 0 && !hasSubmitted) {
-            // Check if request was sent and if variance count matches (no new unmapped data)
-            const storedVarianceCount = localStorage.getItem('mapping_request_variance_count_' + brand);
-            const currentVarianceCount = data.blocking_variance_count.toString();
-            const requestSent = storedVarianceCount === currentVarianceCount && storedVarianceCount !== null;
-            
+        // If there are blocking variances (unmapped accounts/cost centers), block submission
+        if (data.blocking_variance_count > 0) {
+            // Don't check sessionStorage on load - only show "Request Sent" if button was clicked
+            // This prevents auto-selecting the "Request Sent" state
             tbody.innerHTML = `
                 <tr>
                     <td colspan="4" class="text-muted" style="padding: 2rem; text-align: center;">
                         <div style="margin-bottom: 1rem; color: var(--danger); font-weight: 500;">
                             <i class="ph ph-warning"></i> Cannot submit: ${data.blocking_variance_count} unmapped account(s) or cost center(s) detected.
                         </div>
-                        <button id="request-mapping-btn" data-variance-count="${data.blocking_variance_count}" onclick="requestCorporateMappings()" class="btn btn-ghost" style="border: 1px solid var(--slate-300);" ${requestSent ? 'disabled' : ''}>
-                            ${requestSent ? 'Request Sent ✓' : 'Request Corporate to Add Mappings'}
+                        <button id="request-mapping-btn" data-variance-count="${data.blocking_variance_count}" onclick="requestCorporateMappings()" class="btn btn-ghost" style="border: 1px solid var(--slate-300);">
+                            Request Corporate to Add Mappings
                         </button>
                     </td>
                 </tr>
@@ -342,16 +502,13 @@ async function loadPreview() {
         // Show preview with variance status
         let varianceStatus = '';
         if (data.variance_count > 0) {
-            // Show button for any variance (blocking or non-blocking)
-            const storedVarianceCount = localStorage.getItem('mapping_request_variance_count_' + brand);
-            const currentVarianceCount = data.variance_count.toString();
-            const requestSent = storedVarianceCount === currentVarianceCount && storedVarianceCount !== null;
-            
+            // Don't check sessionStorage on load - only show "Request Sent" if button was clicked
+            // This prevents auto-selecting the "Request Sent" state
             varianceStatus = `
                 <div style="font-size: 0.875rem; color: var(--slate-500); margin-bottom: 0.5rem; padding: 0.5rem; background: var(--bg-light); border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
                     <span>Note: ${data.variance_count} variance(s) detected</span>
-                    <button id="request-mapping-nonblocking-btn" data-variance-count="${data.variance_count}" onclick="requestCorporateMappingsNonBlocking()" class="btn btn-ghost" style="border: 1px solid var(--slate-300); padding: 0.25rem 0.75rem; font-size: 0.875rem;" ${requestSent ? 'disabled' : ''}>
-                        ${requestSent ? 'Request Sent ✓' : 'Request to Map'}
+                    <button id="request-mapping-nonblocking-btn" data-variance-count="${data.variance_count}" onclick="requestCorporateMappingsNonBlocking()" class="btn btn-ghost" style="border: 1px solid var(--slate-300); padding: 0.25rem 0.75rem; font-size: 0.875rem;">
+                        Request to Map
                     </button>
                 </div>
             `;
@@ -360,8 +517,9 @@ async function loadPreview() {
         }
         
         tbody.innerHTML = varianceStatus + recordsToShow.map(row => {
-            // Always mark new rows with the class for visual indication
-            const isNewRow = newestRowAccountNumbers.has(row.source_account || '');
+            // Mark new rows with padding (only if they haven't been submitted)
+            const sourceAccount = row.source_account || '';
+            const isNewRow = newestRowAccountNumbers.has(sourceAccount) && !submittedAccountNumbers.has(sourceAccount);
             const rowClass = isNewRow ? 'class="new-data-row"' : '';
             return `
             <tr ${rowClass}>
@@ -422,9 +580,12 @@ async function handleSubmit() {
         
         if (result.ok) {
             alert(`Successfully submitted ${result.record_count} records to corporate.`);
-            loadPreview();
-            loadHistory();
-            loadVariances(); // Refresh variances view
+            // Force reload preview after a short delay to ensure submission is saved
+            setTimeout(() => {
+                loadPreview();
+                loadHistory();
+                loadVariances(); // Refresh variances view
+            }, 100);
         } else {
             alert(`Error: ${result.error || 'Failed to submit'}`);
             loadPreview(); // Refresh preview to show current status
@@ -473,8 +634,12 @@ async function loadBrandApproved() {
         
         if (!data.data || data.data.length === 0) {
             container.innerHTML = `<p class="text-muted">No approved data available for ${selectedBrand.toUpperCase()}.</p>`;
+            brandApprovedData[selectedBrand] = [];
             return;
         }
+        
+        // Store data for CSV export
+        brandApprovedData[selectedBrand] = data.data || [];
         
         container.innerHTML = `
             <table class="data-table-modern">
@@ -507,6 +672,45 @@ async function loadBrandApproved() {
     }
 }
 
+function updateBrandDownloadButtons() {
+    const brandToggle = document.getElementById('brand-toggle');
+    const tmhBtn = document.getElementById('download-tmh-approved-csv');
+    const raymondBtn = document.getElementById('download-raymond-approved-csv');
+    
+    if (!brandToggle) return;
+    
+    const selectedBrand = brandToggle.value;
+    
+    if (tmhBtn) {
+        tmhBtn.style.display = selectedBrand === 'tmh' ? 'inline-flex' : 'none';
+    }
+    if (raymondBtn) {
+        raymondBtn.style.display = selectedBrand === 'raymond' ? 'inline-flex' : 'none';
+    }
+}
+
+async function loadBrandApprovedDataForExport() {
+    // Load both brands' approved data for CSV export (background load)
+    try {
+        const [tmhResponse, raymondResponse] = await Promise.all([
+            fetch('/api/financial/brand-approved/tmh'),
+            fetch('/api/financial/brand-approved/raymond')
+        ]);
+        
+        const tmhData = await tmhResponse.json();
+        const raymondData = await raymondResponse.json();
+        
+        if (tmhData.data) {
+            brandApprovedData.tmh = tmhData.data;
+        }
+        if (raymondData.data) {
+            brandApprovedData.raymond = raymondData.data;
+        }
+    } catch (err) {
+        console.error('Error loading brand-approved data for export:', err);
+    }
+}
+
 async function loadCorporateUnified() {
     const container = document.getElementById('corporate-unified-content');
     if (!container) return;
@@ -521,8 +725,9 @@ async function loadCorporateUnified() {
             return;
         }
         
-        // Store data for CSV export
+        // Store data for CSV export and search
         unifiedViewData = data.data || [];
+        allUnifiedData = data.data || [];
         
         // Show empty state if no approved data exists
         if (data.data.length === 0) {
@@ -873,8 +1078,9 @@ function requestCorporateMappings() {
     
     alert('Request sent to Corporate. They will review and add the necessary mappings.');
     
-    // Store variance count when request was sent
-    localStorage.setItem('mapping_request_variance_count_' + brand, currentVarianceCount);
+    // Store variance count when request was sent (using sessionStorage so it resets when browser closes)
+    sessionStorage.setItem('mapping_request_variance_count_blocking_' + brand, currentVarianceCount);
+    sessionStorage.setItem('mapping_request_sent_blocking_' + brand, 'true');
     
     // Disable button
     if (btn) {
@@ -896,8 +1102,9 @@ function requestCorporateMappingsNonBlocking() {
     
     alert('Request sent to Corporate. They will review and add the necessary mappings.');
     
-    // Store variance count when request was sent
-    localStorage.setItem('mapping_request_variance_count_' + brand, currentVarianceCount);
+    // Store variance count when request was sent (using sessionStorage so it resets when browser closes)
+    sessionStorage.setItem('mapping_request_variance_count_' + brand, currentVarianceCount);
+    sessionStorage.setItem('mapping_request_sent_' + brand, 'true');
     
     // Disable button and update text
     if (btn) {
@@ -1001,6 +1208,42 @@ function downloadRawDataCSV() {
     downloadCSV(csvContent, filename);
 }
 
+function downloadBrandApprovedCSV(brand) {
+    const data = brandApprovedData[brand.toLowerCase()];
+    if (!data || data.length === 0) {
+        // Try to fetch the data if not already loaded
+        fetch(`/api/financial/brand-approved/${brand}`)
+            .then(response => response.json())
+            .then(result => {
+                if (result.data && result.data.length > 0) {
+                    downloadBrandApprovedData(result.data, brand);
+                } else {
+                    alert(`No approved data available for ${brand.toUpperCase()}.`);
+                }
+            })
+            .catch(err => {
+                console.error('Error fetching brand-approved data:', err);
+                alert(`Error loading ${brand.toUpperCase()} approved data.`);
+            });
+        return;
+    }
+    downloadBrandApprovedData(data, brand);
+}
+
+function downloadBrandApprovedData(data, brand) {
+    const headers = ['Unified Account', 'Unified Cost Center', 'Amount'];
+    const fieldMapping = {
+        'Unified Account': 'unified_account',
+        'Unified Cost Center': 'unified_cost_center',
+        'Amount': 'amount'
+    };
+    const csvContent = convertToCSV(data, headers, fieldMapping);
+    const timestamp = new Date().toISOString().split('T')[0];
+    const filename = `${brand}_approved_data_${timestamp}.csv`;
+    downloadCSV(csvContent, filename);
+}
+
 // Make functions globally accessible
 window.downloadUnifiedCSV = downloadUnifiedCSV;
 window.downloadRawDataCSV = downloadRawDataCSV;
+window.downloadBrandApprovedCSV = downloadBrandApprovedCSV;

@@ -120,6 +120,19 @@ function renderAccountMappings(mappings) {
                 <td><button class="remove-account-mapping btn btn-ghost" style="color: var(--danger); padding: 0.5rem;"><i class="ph ph-trash"></i></button></td>
             `;
             tbody.appendChild(newRow);
+            
+            // Scroll to the new row and focus on first input
+            setTimeout(() => {
+                // Scroll the table container to show the new row at the bottom
+                const table = tbody.closest('table');
+                if (table) {
+                    table.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+                newRow.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                const firstInput = newRow.querySelector('.account-source-name');
+                if (firstInput) firstInput.focus();
+            }, 10);
+            
             newRow.querySelector('.remove-account-mapping').addEventListener('click', () => {
                 newRow.remove();
                 // If table becomes empty, show empty state
@@ -306,6 +319,19 @@ function renderCostCenterMappings(mappings) {
                 <td><button class="remove-cost-center-mapping btn btn-ghost" style="color: var(--danger); padding: 0.5rem;"><i class="ph ph-trash"></i></button></td>
             `;
             tbody.appendChild(newRow);
+            
+            // Scroll to the new row and focus on first input
+            setTimeout(() => {
+                // Scroll the table container to show the new row at the bottom
+                const table = tbody.closest('table');
+                if (table) {
+                    table.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+                newRow.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                const firstInput = newRow.querySelector('.cc-source');
+                if (firstInput) firstInput.focus();
+            }, 10);
+            
             newRow.querySelector('.remove-cost-center-mapping').addEventListener('click', () => {
                 newRow.remove();
                 // If table becomes empty, show empty state

@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify, render_template, Response, session, redirect, url_for, request
 
-from services.vendor_service import load_raw_vendor_data, harmonize_vendors, harmonized_vendors_csv
+from services.vendor_service import load_raw_vendor_data, harmonize_vendors, harmonized_vendors_csv, raw_vendors_csv
 from services.mapping_governance_service import add_vendor_manual_merge
 
 vendor_bp = Blueprint("vendors", __name__)
@@ -30,6 +30,19 @@ def vendor_harmonized_csv():
         csv_content,
         mimetype="text/csv",
         headers={"Content-Disposition": "attachment; filename=unified_vendors.csv"},
+    )
+
+
+@vendor_bp.route("/api/vendors/raw/csv")
+def vendor_raw_csv():
+    brand = request.args.get("brand", "").lower()  # Get brand from query parameter
+    csv_content = raw_vendors_csv(brand if brand in ["tmh", "raymond"] else None)
+    
+    filename = f"raw_vendors_{brand}.csv" if brand in ["tmh", "raymond"] else "raw_vendors.csv"
+    return Response(
+        csv_content,
+        mimetype="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
     )
 
 

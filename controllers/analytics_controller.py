@@ -6,7 +6,8 @@ from services.analytics_service import (
     compute_data_quality_analytics,
     compute_variance_analytics,
     compute_submission_analytics,
-    compute_mapping_impact_analytics
+    compute_mapping_impact_analytics,
+    compute_vendor_harmonization_analytics
 )
 
 analytics_bp = Blueprint("analytics", __name__)
@@ -116,5 +117,20 @@ def get_mapping_impact_analytics():
             "total_account_mappings": 0,
             "total_cost_center_mappings": 0,
             "current_variances": 0
+        })
+
+
+@analytics_bp.route("/api/analytics/vendor-harmonization")
+def get_vendor_harmonization_analytics():
+    """Get vendor harmonization analytics (all roles)."""
+    try:
+        analytics = compute_vendor_harmonization_analytics()
+        return jsonify(analytics)
+    except Exception as e:
+        print(f"[API] ERROR in get_vendor_harmonization_analytics: {e}")
+        return jsonify({
+            "harmonized_count": 0,
+            "unmatched_count": 0,
+            "vendor_confidence_scores": []
         })
 

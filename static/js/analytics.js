@@ -32,6 +32,8 @@ function loadAllCharts(role) {
     setTimeout(() => {
         loadDataReadinessChart();
         loadVarianceBreakdownChart();
+        loadVendorHarmonizationChart();
+        loadVendorConfidenceChart();
         if (role === 'maya') {
             loadMappingCoverageChart();
         }
@@ -458,6 +460,161 @@ async function loadMappingImpactAnalytics() {
         console.error('Error loading mapping impact analytics:', err);
         container.innerHTML = '<p class="text-muted">Error loading analytics</p>';
     }
+}
+
+function loadVendorHarmonizationChart() {
+    const ctx = document.getElementById('vendor-harmonization-chart');
+    if (!ctx) return;
+
+    fetch('/api/analytics/vendor-harmonization').then(response => response.json()).then(data => {
+        if (data.harmonized_count === 0 && data.unmatched_count === 0) {
+            ctx.parentElement.innerHTML = '<p class="text-muted" style="text-align: center;">No vendor data available</p>';
+            return;
+        }
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Harmonized Vendors', 'Unmatched Vendors'],
+                datasets: [{
+                    label: 'Vendor Count',
+                    data: [data.harmonized_count, data.unmatched_count],
+                    backgroundColor: ['#10B981', '#F59E0B'],
+                    borderWidth: 0,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `${context.dataset.label}: ${context.parsed.y}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            precision: 0,
+                            font: { size: 12, family: 'Inter' }
+                        },
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            font: { size: 12, family: 'Inter' }
+                        },
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    }).catch(err => {
+        console.error('Error loading vendor harmonization chart:', err);
+        if (ctx.parentElement) {
+            ctx.parentElement.innerHTML = '<p class="text-muted" style="text-align: center;">Error loading chart</p>';
+        }
+    });
+}
+
+function loadVendorConfidenceChart() {
+    const ctx = document.getElementById('vendor-confidence-chart');
+    if (!ctx) return;
+
+    fetch('/api/analytics/vendor-harmonization').then(response => response.json()).then(data => {
+        const vendors = data.vendor_confidence_scores || [];
+        
+        if (vendors.length === 0) {
+            ctx.parentElement.innerHTML = '<p class="text-muted" style="text-align: center;">No vendor data available</p>';
+            return;
+        }
+
+        // Get top 8 vendors for better visualization
+        const topVendors = vendors.slice(0, 8);
+        const labels = topVendors.map(v => {
+            // Truncate long vendor names
+            const name = v.vendor_name || 'Unknown';
+            return name.length > 20 ? name.substring(0, 17) + '...' : name;
+        });
+        const scores = topVendors.map(v => v.confidence_score);
+        const colors = topVendors.map(v => v.is_harmonized ? '#10B981' : '#F59E0B');
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Confidence Score (%)',
+                    data: scores,
+                    backgroundColor: colors,
+                    borderWidth: 0,
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                indexAxis: 'y', // Horizontal bar chart
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return `Confidence: ${context.parsed.x}%`;
+                            },
+                            afterLabel: function(context) {
+                                const vendor = topVendors[context.dataIndex];
+                                return vendor.is_harmonized ? 'Status: Harmonized' : 'Status: Unmatched';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            precision: 0,
+                            font: { size: 12, family: 'Inter' },
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        },
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        }
+                    },
+                    y: {
+                        ticks: {
+                            font: { size: 11, family: 'Inter' }
+                        },
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    }).catch(err => {
+        console.error('Error loading vendor confidence chart:', err);
+        if (ctx.parentElement) {
+            ctx.parentElement.innerHTML = '<p class="text-muted" style="text-align: center;">Error loading chart</p>';
+        }
+    });
 }
 
 function loadMappingCoverageChart() {

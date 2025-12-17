@@ -15,6 +15,9 @@ TMH,Research & Development Expense,09-990,CC20,35000
 TMH,Unmapped Expense Type B,09-995,CC10,15000
 TMH,Office Supplies Expense,09-915,CC20,11000
 TMH,Depreciation Expense,09-920,CC10,14000
+TMH,Professional Services Expense,09-925,CC20,27000
+TMH,Warranty Expense,09-991,CC20,19500
+TMH,Bank Fees Expense,09-992,CC10,8500
 Raymond,Cash,01-101,RC10,90000
 Raymond,Accounts Receivable,01-201,RC10,220000
 Raymond,Inventory,01-301,RC10,380000

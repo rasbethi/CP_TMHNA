@@ -322,9 +322,31 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  const downloadBtn = document.getElementById("download-vendors");
-  if (downloadBtn) {
-    downloadBtn.addEventListener("click", () => {
+  // Raw data download button - downloads based on selected brand
+  const downloadRawBtn = document.getElementById("download-raw-vendors-csv");
+  if (downloadRawBtn) {
+    downloadRawBtn.addEventListener("click", () => {
+      const role = getRole();
+      let brand = null;
+      
+      // For Maya, use the toggle state
+      if (role === 'maya') {
+        brand = mayaVendorViewMode; // 'tmh' or 'raymond'
+      } else if (role === 'liam') {
+        brand = 'raymond';
+      } else if (role === 'ethan') {
+        brand = 'tmh';
+      }
+      
+      const url = brand ? `/api/vendors/raw/csv?brand=${brand}` : "/api/vendors/raw/csv";
+      window.location.href = url;
+    });
+  }
+
+  // Unified data download button (Maya only)
+  const downloadUnifiedBtn = document.getElementById("download-unified-vendors-csv");
+  if (downloadUnifiedBtn) {
+    downloadUnifiedBtn.addEventListener("click", () => {
       window.location.href = "/api/vendors/harmonized/csv";
     });
   }
